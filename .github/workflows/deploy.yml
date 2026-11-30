@@ -1,0 +1,66 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check Supabase secrets
+        id: check
+        run: |
+          if [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping deploy: add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY repo secrets (see README)."
+          fi
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.check.outputs.configured == 'true'
+        run: npm ci
+      - if: steps.check.outputs.configured == 'true'
+        run: npm run build
+      # GitHub Pages serves 404.html for unknown paths; make it the app so
+      # deep links like /ShoppingList/join/CODE work.
+      - if: steps.check.outputs.configured == 'true'
+        run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

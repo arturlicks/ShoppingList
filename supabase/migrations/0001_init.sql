@@ -350,6 +350,15 @@ grant execute on function
   public.create_invite(uuid), public.get_invite_info(text), public.join_list_by_code(text)
   to authenticated;
 
+-- Cheap no-op the keepalive workflow calls so the free project isn't paused
+-- for inactivity. Reveals nothing.
+create function public.ping()
+returns integer
+language sql stable set search_path = ''
+as $$ select 1 $$;
+revoke execute on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
+
 ------------------------------------------------------------------------------
 -- Realtime: broadcast row changes on these tables (RLS still applies, so each
 -- subscriber only receives changes to lists they are a member of).

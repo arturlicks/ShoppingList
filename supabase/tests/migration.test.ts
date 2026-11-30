@@ -79,6 +79,28 @@ describe('signup', () => {
   })
 })
 
+describe('anonymous access', () => {
+  it('can only call ping()', async () => {
+    const ping = await db.transaction(async (tx) => {
+      await tx.exec('set local role anon')
+      return (await tx.query<{ ping: number }>('select public.ping() as ping')).rows[0].ping
+    })
+    expect(ping).toBe(1)
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.exec('set local role anon')
+        await tx.query('select * from public.lists')
+      }),
+    ).rejects.toThrow(/permission denied/)
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.exec('set local role anon')
+        await tx.query(`select public.join_list_by_code('ABCDEFGH')`)
+      }),
+    ).rejects.toThrow(/permission denied/)
+  })
+})
+
 describe('lists and membership', () => {
   it('makes the creator the owner and hides the list from others', async () => {
     const listId = await createList(A, 'Groceries')
