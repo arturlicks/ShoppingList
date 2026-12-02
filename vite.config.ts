@@ -38,6 +38,8 @@ export default defineConfig({
         // App shell only; Supabase API/realtime traffic always goes to the network.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: `${base}index.html`,
+        // Push notification handlers (public/push-sw.js), resolved next to sw.js.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

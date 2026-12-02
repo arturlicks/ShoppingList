@@ -20,6 +20,7 @@ It's a **Progressive Web App (PWA)**: one app for iPhone and Android, installed 
   - delete (tap the item, then the bin)
 - "Completed" section, which shows who checked each item and has *Clear* to remove them all.
 - Invite by link or 8-character code (*Share & settings* → *Share invite link*). Links last 30 days.
+- Optional notifications when someone else adds, checks or unchecks an item. They are off by default and turned on per device in *Settings*. You can choose which events notify you and mute single lists.
 - Members list: anyone can leave a list. The owner can remove people, rename the list or delete it.
 - Installable on the home screen, starts instantly (the app shell is cached), and updates itself.
 - Light and dark mode.
@@ -79,6 +80,58 @@ gh workflow run deploy.yml
 
 The app is then live at `https://<your-github-user>.github.io/ShoppingList/`. Every push to `main` redeploys it.
 
+### 4. *(Optional)* Notifications
+
+Notifications use Web Push, sent by a Supabase Edge Function (free tier: 500,000 runs a month). The database triggers the function only when somebody actually has notifications on.
+
+1. In the **SQL Editor**, run [`supabase/migrations/0002_notifications.sql`](supabase/migrations/0002_notifications.sql). Then point it at the function, using your project ref:
+
+   ```sql
+   update private.config set value = 'https://<project-ref>.supabase.co/functions/v1/notify' where key = 'notify_url';
+   ```
+
+2. Generate a VAPID key pair:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+   Put both keys into `supabase/.env.push`. This file is gitignored and holds the function's secrets:
+
+   ```
+   VAPID_PUBLIC_KEY=...
+   VAPID_PRIVATE_KEY=...
+   VAPID_SUBJECT=https://<your-github-user>.github.io/ShoppingList/
+   ```
+
+   Also add the **public** key to `.env` as `VITE_VAPID_PUBLIC_KEY=...`.
+
+3. Log in to the Supabase CLI once (this opens the browser):
+
+   ```bash
+   npx supabase login
+   ```
+
+4. Set the function's secrets:
+
+   ```bash
+   npx supabase secrets set --env-file supabase/.env.push --project-ref <project-ref>
+   ```
+
+5. Deploy the function:
+
+   ```bash
+   npx supabase functions deploy notify --no-verify-jwt --use-api --project-ref <project-ref>
+   ```
+
+6. Give the deploy workflow the public key, then redeploy:
+
+   ```bash
+   gh secret set -f .env
+   ```
+
+The function doesn't need a JWT. It only sends what's queued in a private table and deletes each entry as it goes, so calling it from outside does nothing.
+
 ## Installing on phones
 
 - **iPhone / iPad**:
@@ -89,6 +142,15 @@ The app is then live at `https://<your-github-user>.github.io/ShoppingList/`. Ev
 - **Android**: open the link in **Chrome** and tap **Install app** (shown as a banner, or in the ⋮ menu).
 
 To invite someone, open a list → the people icon (top right) → **Share invite link**, and send it on WhatsApp/SMS. They open the link, create an account, and tap **Join list**.
+
+### Turning notifications on
+
+Open **My lists** → **Settings** → **Notify me on this device**, and allow notifications when the browser asks.
+
+- **Android**: works in Chrome, installed or not.
+- **iPhone / iPad**: needs iOS 16.4 or later, and only works in the app opened from the home screen (not in a Safari tab).
+- To mute one list: open the list → **Share & settings** → **Notify me about this list**.
+- Several quick changes to the same list are combined into one notification. Tapping it opens the list.
 
 ## Free-tier notes
 
@@ -175,10 +237,12 @@ npm run icons       # regenerate PNG icons from public/icons/icon.svg
 
 ```
 supabase/migrations/   database schema, access rules (RLS), invite functions
-supabase/tests/        RLS tests run against real Postgres (PGlite)
+supabase/functions/    notify: Edge Function that sends push notifications
+supabase/tests/        RLS + notification tests run against real Postgres (PGlite)
 src/hooks/             data + live sync (useLists, useList, useListItems, useAuth)
 src/pages/             screens (Lists, ListDetail, ListSettings, Join, AuthPage)
 src/components/        UI pieces
+public/push-sw.js      service-worker code that shows and groups notifications
 .github/workflows/     ci, deploy (GitHub Pages), keepalive
 scripts/sim-user.ts    terminal "second user" for testing
 ```
@@ -187,5 +251,4 @@ scripts/sim-user.ts    terminal "second user" for testing
 
 - Offline edits queued and synced when back online.
 - Drag to reorder (the `position` column is already there).
-- Notifications when someone adds to a shared list (Web Push works for installed PWAs on iOS 16.4+).
 - Importing existing Microsoft To Do lists.

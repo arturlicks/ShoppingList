@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { Header } from '../components/Header'
 import { Spinner } from '../components/Spinner'
@@ -10,10 +10,13 @@ export function ListSettings() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { userId } = useAuth()
-  const { list, members, loading, gone, error, clearError, isOwner, rename, deleteList, removeMember, createInvite } = useList(id)
+  const { list, members, loading, gone, error, clearError, isOwner, rename, deleteList, removeMember, createInvite, setNotify } =
+    useList(id)
   const [code, setCode] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
+
+  const me = members.find((m) => m.user_id === userId)
 
   if (gone) return <Navigate to="/" replace />
   if (loading || !list) return <Spinner />
@@ -124,6 +127,27 @@ export function ListSettings() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="panel">
+          <h2>Notifications</h2>
+          <label className="switch-row">
+            <span>
+              Notify me about this list
+              <small>When someone else adds, checks or unchecks an item.</small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={me?.notify ?? true}
+              disabled={!me}
+              onChange={(e) => void setNotify(e.target.checked)}
+            />
+          </label>
+          <p className="muted small">
+            Notifications also need to be turned on for this device in <Link to="/settings">Settings</Link>.
+          </p>
         </section>
 
         <section className="panel">

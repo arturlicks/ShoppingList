@@ -33,6 +33,13 @@ export interface Member {
   role: Role
   joined_at: string
   display_name: string
+  notify: boolean
+}
+
+export interface NotificationPrefs {
+  on_added: boolean
+  on_checked: boolean
+  on_unchecked: boolean
 }
 
 export interface Profile {

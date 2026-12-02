@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { AddItemInput } from '../components/AddItemInput'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { Header } from '../components/Header'
@@ -63,6 +63,9 @@ export function Lists() {
             Signed in as <strong>{profile?.display_name || '…'}</strong>
           </span>
           <span className="account-actions">
+            <Link to="/settings" className="link-button">
+              Settings
+            </Link>
             <button type="button" className="link-button" onClick={changeName}>
               Change name
             </button>

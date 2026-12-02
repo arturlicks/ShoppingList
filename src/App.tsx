@@ -9,6 +9,7 @@ import { ListDetail } from './pages/ListDetail'
 import { Lists } from './pages/Lists'
 import { ListSettings } from './pages/ListSettings'
 import { RequireAuth } from './pages/RequireAuth'
+import { Settings } from './pages/Settings'
 import { SetupNeeded } from './pages/SetupNeeded'
 
 function Protected() {
@@ -40,6 +41,7 @@ const router = createBrowserRouter(
         { path: '/list/:id', element: <ListDetailPage /> },
         { path: '/list/:id/settings', element: <ListSettingsPage /> },
         { path: '/join/:code', element: <Join /> },
+        { path: '/settings', element: <Settings /> },
       ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

@@ -1,36 +1,18 @@
 // Runs supabase/migrations/*.sql against an in-process Postgres (PGlite) with a
 // minimal stand-in for Supabase's auth schema and roles, then checks the
 // Row-Level Security rules as different users.
-import { PGlite, type Transaction } from '@electric-sql/pglite'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { as as asUser, createDb } from './db'
 
 const A = '00000000-0000-0000-0000-00000000000a'
 const B = '00000000-0000-0000-0000-00000000000b'
 const C = '00000000-0000-0000-0000-00000000000c'
 
-const SUPABASE_STUB = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create schema auth;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
-  create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  grant usage on schema public, auth to anon, authenticated;
-  grant execute on function auth.uid() to anon, authenticated;
-  create publication supabase_realtime;
-`
-
 let db: PGlite
 
-/** Run `fn` as a signed-in user (role authenticated + JWT sub), like PostgREST does. */
-async function as<T>(userId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.exec('set local role authenticated')
-    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId])
-    return fn(tx)
-  })
+function as<T>(userId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  return asUser(db, userId, fn)
 }
 
 async function rows<T>(userId: string, sql: string, params: unknown[] = []): Promise<T[]> {
@@ -53,12 +35,7 @@ async function join_(userId: string, code: string): Promise<string> {
 }
 
 beforeAll(async () => {
-  db = new PGlite()
-  await db.exec(SUPABASE_STUB)
-  const dir = join(import.meta.dirname, '..', 'migrations')
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(readFileSync(join(dir, file), 'utf8'))
-  }
+  db = await createDb()
   await db.query(
     `insert into auth.users (id, email, raw_user_meta_data) values
        ($1, 'alice@example.com', '{"display_name":"Alice"}'),

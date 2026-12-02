@@ -10,6 +10,7 @@ interface MemberRow {
   user_id: string
   role: Member['role']
   joined_at: string
+  notify: boolean
   profile: { display_name: string } | null
 }
 
@@ -30,7 +31,7 @@ export function useList(listId: string) {
       supabase.from('lists').select('id, name, owner_id, created_at, updated_at').eq('id', listId).maybeSingle(),
       supabase
         .from('list_members')
-        .select('list_id, user_id, role, joined_at, profile:profiles(display_name)')
+        .select('list_id, user_id, role, joined_at, notify, profile:profiles(display_name)')
         .eq('list_id', listId)
         .order('joined_at', { ascending: true }),
     ])
@@ -124,7 +125,27 @@ export function useList(listId: string) {
     return data as string
   }, [listId])
 
+  /** Mute or unmute notifications about this list for the current user. */
+  const setNotify = useCallback(
+    async (notify: boolean) => {
+      if (!userId) return
+      const update = (value: boolean) =>
+        setMembers((current) => current.map((m) => (m.user_id === userId ? { ...m, notify: value } : m)))
+      update(notify)
+      const { error } = await supabase
+        .from('list_members')
+        .update({ notify })
+        .eq('list_id', listId)
+        .eq('user_id', userId)
+      if (error) {
+        update(!notify)
+        setError(errorMessage(error))
+      }
+    },
+    [listId, userId],
+  )
+
   const isOwner = !!list && list.owner_id === userId
 
-  return { list, members, loading, gone, error, clearError: () => setError(null), isOwner, rename, deleteList, removeMember, createInvite }
+  return { list, members, loading, gone, error, clearError: () => setError(null), isOwner, rename, deleteList, removeMember, createInvite, setNotify }
 }
