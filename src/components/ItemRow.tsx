@@ -4,19 +4,33 @@ import type { Item } from '../lib/types'
 interface Props {
   item: Item
   checkedByName?: string
+  /** Changes to a new number to scroll this row into view and flash it. */
+  flash?: number
   onToggle: (item: Item) => void
   onRename: (item: Item, title: string) => void
   onDelete: (item: Item) => void
 }
 
-export function ItemRow({ item, checkedByName, onToggle, onRename, onDelete }: Props) {
+export function ItemRow({ item, checkedByName, flash, onToggle, onRename, onDelete }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(item.title)
   const inputRef = useRef<HTMLInputElement>(null)
+  const rowRef = useRef<HTMLLIElement>(null)
 
   useEffect(() => {
     if (editing) inputRef.current?.focus()
   }, [editing])
+
+  useEffect(() => {
+    const row = rowRef.current
+    if (!flash || !row) return
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const highlight = getComputedStyle(row).getPropertyValue('--flash').trim() || 'rgb(47 111 228 / 0.25)'
+    row.animate([{ backgroundColor: highlight }, { backgroundColor: highlight, offset: 0.4 }, {}], {
+      duration: 1600,
+      easing: 'ease-out',
+    })
+  }, [flash])
 
   const save = () => {
     setEditing(false)
@@ -26,7 +40,7 @@ export function ItemRow({ item, checkedByName, onToggle, onRename, onDelete }: P
   }
 
   return (
-    <li className={`item-row${item.checked ? ' is-checked' : ''}`}>
+    <li ref={rowRef} className={`item-row${item.checked ? ' is-checked' : ''}`}>
       <button
         type="button"
         className="check"

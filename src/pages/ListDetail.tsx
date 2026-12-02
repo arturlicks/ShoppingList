@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { AddItemInput } from '../components/AddItemInput'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { Header } from '../components/Header'
+import { ItemAddBox } from '../components/ItemAddBox'
 import { ItemRow } from '../components/ItemRow'
 import { Spinner } from '../components/Spinner'
 import { useList } from '../hooks/useList'
@@ -15,6 +15,8 @@ export function ListDetail() {
   const { list, members, gone, loading: listLoading, error: listError, clearError: clearListError } = useList(id)
   const { items, loading, error, clearError, addItem, updateItem, deleteItem, clearCompleted } = useListItems(id)
   const [showDone, setShowDone] = useState(true)
+  // Item to scroll to and flash after reusing it; `n` re-triggers the same item.
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
 
   const { open, done } = useMemo(() => sortItems(items), [items])
   const names = useMemo(() => new Map(members.map((m) => [m.user_id, m.display_name])), [members])
@@ -24,6 +26,14 @@ export function ListDetail() {
   const toggle = (item: Item) => void updateItem(item.id, { checked: !item.checked })
   const rename = (item: Item, title: string) => void updateItem(item.id, { title })
   const remove = (item: Item) => void deleteItem(item.id)
+
+  // Typed a name that's already on the list: bring a completed item back to the
+  // top of the open items, or point at the open one, instead of adding a duplicate.
+  const reuse = (item: Item) => {
+    if (item.checked) void updateItem(item.id, { checked: false, position: Date.now() / 1000 })
+    setFlash((f) => ({ id: item.id, n: (f?.n ?? 0) + 1 }))
+  }
+  const flashOf = (item: Item) => (flash?.id === item.id ? flash.n : undefined)
 
   return (
     <>
@@ -49,7 +59,7 @@ export function ListDetail() {
       <main className="page">
         <ErrorBanner message={error} onClose={clearError} />
         <ErrorBanner message={listError} onClose={clearListError} />
-        <AddItemInput placeholder="Add an item" onAdd={addItem} />
+        <ItemAddBox items={items} onAdd={addItem} onReuse={reuse} />
         {loading || listLoading ? (
           <Spinner />
         ) : (
@@ -58,7 +68,14 @@ export function ListDetail() {
             {open.length === 0 && done.length > 0 && <p className="empty">All done! 🎉</p>}
             <ul className="items">
               {open.map((item) => (
-                <ItemRow key={item.id} item={item} onToggle={toggle} onRename={rename} onDelete={remove} />
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  flash={flashOf(item)}
+                  onToggle={toggle}
+                  onRename={rename}
+                  onDelete={remove}
+                />
               ))}
             </ul>
             {done.length > 0 && (

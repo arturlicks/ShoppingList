@@ -9,6 +9,7 @@
   --border: #e3e6ec;
   --danger: #d33a3a;
   --success: #2a9d63;
+  --flash: rgb(47 111 228 / 0.22);
   --radius: 12px;
   --tap: 48px;
 
@@ -34,6 +35,7 @@
     --border: #2b2f38;
     --danger: #ff6b6b;
     --success: #4cc38a;
+    --flash: rgb(108 156 255 / 0.3);
   }
 }
 
@@ -258,6 +260,85 @@ h2 {
   background: var(--accent);
   color: #fff;
   font-weight: 600;
+}
+
+/* Item add box with suggestions of existing items */
+
+.add-box {
+  position: sticky;
+  top: calc(56px + env(safe-area-inset-top) + 8px);
+  z-index: 5;
+  margin-bottom: 12px;
+}
+
+.add-box .add-form {
+  position: static;
+  margin-bottom: 0;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.suggestion-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-title.is-checked {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.suggestion-action {
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.suggestion-action.muted {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.suggestion-new {
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  color: var(--accent);
 }
 
 /* ---------- Lists overview ---------- */
