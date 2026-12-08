@@ -62,14 +62,20 @@ describe('mergeItemEvent', () => {
 })
 
 describe('sortItems', () => {
-  it('splits open/done and orders them', () => {
+  it('splits open/done and orders each alphabetically by title', () => {
     const { open, done } = sortItems([
-      item('old', { position: 1 }),
-      item('new', { position: 2 }),
-      item('d1', { checked: true, checked_at: '2026-01-01T00:00:00Z' }),
-      item('d2', { checked: true, checked_at: '2026-01-05T00:00:00Z' }),
+      item('1', { title: 'Pão', position: 3 }),
+      item('2', { title: 'arroz', position: 1 }),
+      item('3', { title: 'Água', position: 2 }),
+      item('4', { title: 'Feijão', checked: true, checked_at: '2026-01-05T00:00:00Z' }),
+      item('5', { title: 'banana', checked: true, checked_at: '2026-01-01T00:00:00Z' }),
     ])
-    expect(open.map((i) => i.id)).toEqual(['new', 'old'])
-    expect(done.map((i) => i.id)).toEqual(['d2', 'd1'])
+    expect(open.map((i) => i.title)).toEqual(['Água', 'arroz', 'Pão'])
+    expect(done.map((i) => i.title)).toEqual(['banana', 'Feijão'])
+  })
+
+  it('orders numbers naturally', () => {
+    const { open } = sortItems([item('a', { title: 'Item 10' }), item('b', { title: 'Item 2' })])
+    expect(open.map((i) => i.title)).toEqual(['Item 2', 'Item 10'])
   })
 })

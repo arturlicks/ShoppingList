@@ -32,11 +32,16 @@ export function mergeItemEvent(items: Item[], event: ItemEvent, listId: string):
   return next
 }
 
-/** Open items first (newest on top), then completed items (most recently checked first). */
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+/** Alphabetical by title (case- and accent-insensitive), with id as a stable tie-breaker. */
+function byTitle(a: Item, b: Item): number {
+  return collator.compare(a.title.trim(), b.title.trim()) || a.id.localeCompare(b.id)
+}
+
+/** Open items first, then completed items; each group sorted alphabetically by title. */
 export function sortItems(items: Item[]): { open: Item[]; done: Item[] } {
-  const open = items.filter((i) => !i.checked).sort((a, b) => b.position - a.position)
-  const done = items
-    .filter((i) => i.checked)
-    .sort((a, b) => (b.checked_at ?? b.updated_at).localeCompare(a.checked_at ?? a.updated_at))
+  const open = items.filter((i) => !i.checked).sort(byTitle)
+  const done = items.filter((i) => i.checked).sort(byTitle)
   return { open, done }
 }
