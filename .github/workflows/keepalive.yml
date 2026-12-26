@@ -1,10 +1,11 @@
 # Supabase pauses free projects after a week without activity.
-# This pings the database every 3 days so shared lists stay available.
+# A ping every few days wasn't enough, so this writes to the database
+# (see public.ping()) four times a day so shared lists stay available.
 name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: '23 7 */3 * *'
+    - cron: '23 1,7,13,19 * * *'
   workflow_dispatch:
 
 jobs:

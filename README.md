@@ -154,7 +154,7 @@ Open **My lists** → **Settings** → **Notify me on this device**, and allow n
 
 ## Free-tier notes
 
-- **Supabase pauses a free project after 7 days with no activity.** The `Keep Supabase awake` workflow pings it every 3 days.
+- **Supabase pauses a free project after 7 days without enough database activity.** The `Keep Supabase awake` workflow calls `ping()` four times a day, which writes one row (run [`supabase/migrations/0003_keepalive.sql`](supabase/migrations/0003_keepalive.sql) in the SQL Editor to set it up).
   - If the project ever does pause, open the Supabase dashboard and click **Restore**. Your data is kept.
 - **GitHub turns off scheduled workflows in public repos after 60 days without commits.** GitHub emails you first. To keep the ping running, click **Enable workflow** in the repo's *Actions* tab, or push any commit.
 - The free limits are far above what a family needs: 500 MB of database, 50,000 monthly users and 200 simultaneous live connections.
