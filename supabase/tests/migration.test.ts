@@ -63,6 +63,14 @@ describe('anonymous access', () => {
       return (await tx.query<{ ping: number }>('select public.ping() as ping')).rows[0].ping
     })
     expect(ping).toBe(1)
+    const row = await db.query<{ ping_count: string }>('select ping_count from private.keepalive')
+    expect(Number(row.rows[0].ping_count)).toBeGreaterThanOrEqual(1)
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.exec('set local role anon')
+        await tx.query('select * from private.keepalive')
+      }),
+    ).rejects.toThrow(/permission denied/)
     await expect(
       db.transaction(async (tx) => {
         await tx.exec('set local role anon')
